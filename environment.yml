@@ -1,4 +1,4 @@
-name: project-template
+name: brca-subtype
 channels:
   - conda-forge
 dependencies:
@@ -11,3 +11,4 @@ dependencies:
   - jupyterlab
   - ipykernel
   - pytest
+  - pyarrow
