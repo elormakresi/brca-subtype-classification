@@ -4,7 +4,16 @@ Predicting PAM50 intrinsic subtypes (Luminal A, Luminal B, Basal-like, HER2-enri
 
 ## Key results
 
-In progress. This section will report held-out performance and the genes driving predictions.
+Single stratified 80/20 split (656 training, 165 test tumors):
+
+| Model | Accuracy | Macro-F1 |
+|---|---|---|
+| Majority class (always LumA) | 0.515 | 0.170 |
+| Logistic regression on 500 ANOVA-selected genes | **0.891** | **0.869** |
+
+**Leakage check.** Selecting genes on all samples before splitting, a common mistake, barely changed the score on real labels (0.873 vs 0.869 macro-F1) because the subtype signal is strong. On randomly shuffled labels, where any honest model should score at chance, the same mistake doubled macro-F1 from 0.204 to 0.405. All feature selection here is therefore fitted inside a scikit-learn Pipeline on training data only.
+
+Results come from one split; cross-validated estimates follow in later analyses.
 
 ## Data
 
@@ -49,7 +58,10 @@ Final class sizes: LumA 421, LumB 192, Basal 141, Her2 67. The classes are imbal
 
 ## Methods
 
-In progress: baseline logistic regression, regularized models, tree ensembles, and interpretation with SHAP.
+- **Split:** stratified 80/20 train/test split with a fixed random seed; the test set is used only for final evaluation.
+- **Metrics:** accuracy and macro-F1 (the unweighted mean of per-subtype F1), since the classes are imbalanced.
+- **Pipeline:** removal of constant genes, selection of the 500 genes with the highest ANOVA F-statistic, standardization, and L2-regularized logistic regression, fitted end to end on training data.
+- **Planned:** regularization, tree ensembles, cross-validation, calibration, and interpretation with SHAP.
 
 ## Limitations and next steps
 
