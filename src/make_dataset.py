@@ -34,7 +34,8 @@ def main():
     assert X.columns.is_unique, "Duplicate gene names in expression matrix"
 
     PROCESSED.mkdir(parents=True, exist_ok=True)
-    X.to_parquet(PROCESSED / "expression.parquet")
+        # Stored genes x samples: Parquet reads 821 columns much faster than 20,530
+    X.T.to_parquet(PROCESSED / "expression_genes_by_samples.parquet")
     y.to_parquet(PROCESSED / "labels.parquet")
 
     print(f"Saved {X.shape[0]} samples x {X.shape[1]} genes")
