@@ -15,6 +15,24 @@ Single stratified 80/20 split (656 training, 165 test tumors):
 
 Results come from one split; cross-validated estimates follow in later analyses.
 
+
+### Regularization (all ~20,000 genes)
+
+Regularization strength was chosen on a validation set carved from the training data, then the chosen models were refitted on the full training set and evaluated once on the same test set as above.
+
+| Model | Genes used | Test accuracy | Test macro-F1 |
+|---|---|---|---|
+| L2, C = 0.01 | 20,229 | 0.921 | **0.906** |
+| L1, C = 0.032 | 321 | 0.921 | 0.887 |
+
+![L1 regularization path](results/l1_regularization.png)
+
+- **Stronger regularization than the default improved performance**: tuned L2 on all genes beat the 500-gene baseline (0.906 vs 0.869 macro-F1).
+- **A compact model costs little**: L1 kept 321 genes (1.6%) for 0.887 macro-F1, still above the baseline.
+- **The selected genes reflect known biology**: 24 of the 50 PAM50 genes were among the 321 L1 genes, against 0.8 expected by chance. Top genes per subtype include FOXC1 (Basal), ERBB2, GRB7, and the co-amplified STARD3 (Her2), PGR and BCL2 (LumA), and cell-cycle genes (LumB).
+
+
+
 ## Data
 
 TCGA Breast Cancer (BRCA) data from the [UCSC Xena](https://xenabrowser.net/) TCGA hub:
@@ -61,7 +79,8 @@ Final class sizes: LumA 421, LumB 192, Basal 141, Her2 67. The classes are imbal
 - **Split:** stratified 80/20 train/test split with a fixed random seed; the test set is used only for final evaluation.
 - **Metrics:** accuracy and macro-F1 (the unweighted mean of per-subtype F1), since the classes are imbalanced.
 - **Pipeline:** removal of constant genes, selection of the 500 genes with the highest ANOVA F-statistic, standardization, and L2-regularized logistic regression, fitted end to end on training data.
-- **Planned:** regularization, tree ensembles, cross-validation, calibration, and interpretation with SHAP.
+- **Regularization:** L2, L1, and elastic net (l1_ratio = 0.5) logistic regression on all non-constant genes, with C chosen on a stratified 25% validation split of the training data.
+- **Planned:** tree ensembles, cross-validation, calibration, and interpretation with SHAP.
 
 ## Limitations and next steps
 
