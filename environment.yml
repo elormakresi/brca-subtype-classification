@@ -5,10 +5,11 @@ dependencies:
   - python=3.12
   - numpy
   - pandas
-  - scikit-learn
+  - scikit-learn=1.10
   - matplotlib
   - seaborn
   - jupyterlab
   - ipykernel
   - pytest
   - pyarrow
+  - xgboost
