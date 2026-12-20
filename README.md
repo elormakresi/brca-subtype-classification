@@ -15,6 +15,25 @@ Single stratified 80/20 split (656 training, 165 test tumors):
 
 Results come from one split; cross-validated estimates follow in later analyses.
 
+### Cross-validated model comparison
+
+All models were compared on the same stratified 5-fold split of the 656 training tumors.
+
+| Model | CV macro-F1 (mean ± SD) | Test accuracy | Test macro-F1 |
+|---|---|---|---|
+| L2 logistic, all genes | 0.864 ± 0.012 | 0.921 | 0.906 |
+| Random forest, all genes | 0.843 ± 0.036 | — | — |
+| L2 logistic, 2,000 genes | 0.900 ± 0.035 | — | — |
+| L2 logistic, nested-tuned (alpha = 1, 2,000 genes) | 0.890 ± 0.029 | 0.885 | 0.865 |
+| XGBoost, 2,000 genes | 0.895 ± 0.020 | **0.933** | **0.910** |
+
+![Cross-validated model comparison](results/model_comparison_cv.png)
+
+- **Gene selection, not the algorithm, explained XGBoost's advantage over all-genes L2.** Given the same 2,000 ANOVA-selected genes, L2 logistic regression matched XGBoost (0.900 vs 0.895 CV macro-F1).
+- **Nested cross-validation** (inner 3-fold tuning of gene count and penalty, outer 5-fold evaluation) gave an honest estimate of 0.890. Chosen gene counts varied across folds (500 to 5,000), indicating a flat optimum.
+- **Fold-to-fold variation (±2 to 4 points) is larger than the differences between the best models.** XGBoost scored highest on the held-out test set (8 more tumors correct than tuned L2), but the models were tied in cross-validation, so the evidence that it is genuinely better is modest.
+- Random forest was the weakest and least stable model (fold scores from 0.80 to 0.91).
+
 
 ### Regularization (all ~20,000 genes)
 
@@ -27,7 +46,7 @@ Regularization strength was chosen on a validation set carved from the training 
 
 ![L1 regularization path](results/l1_regularization.png)
 
-- **Stronger regularization than the default improved performance**: tuned L2 on all genes beat the 500-gene baseline (0.906 vs 0.869 macro-F1).
+- **Tuned L2 on all genes scored higher on the test set than the 500-gene baseline** (0.906 vs 0.869 macro-F1). That comparison changed both the regularization strength and the gene input, so it does not show which caused the difference; the cross-validation analysis below found that selecting genes tends to help rather than hurt.
 - **A compact model costs little**: L1 kept 321 genes (1.6%) for 0.887 macro-F1, still above the baseline.
 - **The selected genes reflect known biology**: 24 of the 50 PAM50 genes were among the 321 L1 genes, against 0.8 expected by chance. Top genes per subtype include FOXC1 (Basal), ERBB2, GRB7, and the co-amplified STARD3 (Her2), PGR and BCL2 (LumA), and cell-cycle genes (LumB).
 
@@ -80,7 +99,9 @@ Final class sizes: LumA 421, LumB 192, Basal 141, Her2 67. The classes are imbal
 - **Metrics:** accuracy and macro-F1 (the unweighted mean of per-subtype F1), since the classes are imbalanced.
 - **Pipeline:** removal of constant genes, selection of the 500 genes with the highest ANOVA F-statistic, standardization, and L2-regularized logistic regression, fitted end to end on training data.
 - **Regularization:** L2, L1, and elastic net (l1_ratio = 0.5) logistic regression on all non-constant genes, with C chosen on a stratified 25% validation split of the training data.
-- **Planned:** tree ensembles, cross-validation, calibration, and interpretation with SHAP.
+- **Model comparison:** stratified 5-fold cross-validation on the training set with identical folds for every model; random forest (500 trees) and XGBoost (300 rounds, depth 3, learning rate 0.1) on ANOVA-selected genes; nested cross-validation for tuning; all gene selection fitted within training folds.
+- **Software:** scikit-learn pinned to 1.10, where logistic regression's penalty is set with `alpha` (equivalent to 1/C in earlier versions).
+- **Planned:** class imbalance and calibration, interpretation with SHAP.
 
 ## Limitations and next steps
 
