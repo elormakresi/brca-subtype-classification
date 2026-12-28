@@ -15,6 +15,21 @@ Single stratified 80/20 split (656 training, 165 test tumors):
 
 Results come from one split; cross-validated estimates follow in later analyses.
 
+### Evaluation in depth
+
+Based on out-of-fold predictions for all 656 training tumors, for tuned L2 logistic regression (alpha = 1, 2,000 genes) and XGBoost.
+
+![Confusion matrices](results/confusion_matrices_oof.png)
+
+- **Most errors are LumA ↔ LumB** (70% of L2's errors), consistent with these subtypes lying on a proliferation continuum. LumB tumors were called LumA more often than the reverse (16% vs 5% for L2), a lean toward the larger class.
+- **Basal-like tumors are almost never confused with luminal tumors** (2 of 1,312 predictions), reflecting their distinct expression program.
+- **Same Her2 F1, opposite behavior**: XGBoost is cautious (precision 0.93, recall 0.78), L2 liberal (precision 0.83, recall 0.87). F1 alone (0.85 for both) hides this difference.
+- **Balanced class weighting** raised LumB recall by 4 to 5 points in both models and Her2 recall by 7 points for XGBoost, at a cost of about 1 point of LumA recall (XGBoost macro-F1: 0.895 → 0.911).
+
+![Reliability diagram](results/reliability_diagram.png)
+
+- **All models are overconfident**, by 2 to 5 points on average. L2 was the most overconfident, especially for uncertain
+
 ### Cross-validated model comparison
 
 All models were compared on the same stratified 5-fold split of the 656 training tumors.
@@ -101,7 +116,8 @@ Final class sizes: LumA 421, LumB 192, Basal 141, Her2 67. The classes are imbal
 - **Regularization:** L2, L1, and elastic net (l1_ratio = 0.5) logistic regression on all non-constant genes, with C chosen on a stratified 25% validation split of the training data.
 - **Model comparison:** stratified 5-fold cross-validation on the training set with identical folds for every model; random forest (500 trees) and XGBoost (300 rounds, depth 3, learning rate 0.1) on ANOVA-selected genes; nested cross-validation for tuning; all gene selection fitted within training folds.
 - **Software:** scikit-learn pinned to 1.10, where logistic regression's penalty is set with `alpha` (equivalent to 1/C in earlier versions).
-- **Planned:** class imbalance and calibration, interpretation with SHAP.
+- **Evaluation:** out-of-fold predictions from the same 5-fold split; per-class precision, recall, and F1; balanced class weighting; calibration assessed by log loss and reliability diagrams; paired comparison of models with McNemar's exact test.
+- **Planned:** interpretation with SHAP.
 
 ## Limitations and next steps
 
