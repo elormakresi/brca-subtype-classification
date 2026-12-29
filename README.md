@@ -15,6 +15,24 @@ Single stratified 80/20 split (656 training, 165 test tumors):
 
 Results come from one split; cross-validated estimates follow in later analyses.
 
+### Interpretation with SHAP
+
+SHAP values for XGBoost (balanced class weights) trained on the full training set, computed for the 165 test tumors.
+
+![SHAP beeswarm plots](results/shap_beeswarm_basal_luma.png)
+
+- **Basal predictions follow the textbook definition**: low expression of luminal genes (FOXA1, MLPH, XBP1) and high expression of basal-associated genes (FOXC1, BCL11A, ROPN1) push toward Basal. FOXA1 acts as a near-binary switch.
+- **LumA has no single deciding gene.** Its top genes are proliferation genes with small individual effects, and most of the signal comes from hundreds of genes combined, consistent with proliferation being a distributed program and LumA vs LumB being the hardest boundary.
+- **14 of the 50 most important genes are PAM50 genes** (1.1 expected by chance). SHAP credits only genes the model actually uses, so correlated genes (e.g. GRB7 alongside ERBB2) can receive little credit despite their biology.
+
+### Label noise at the LumA/LumB boundary
+
+![SHAP waterfall for a confident error](results/shap_waterfall_confident_error.png)
+
+- The model's most confident error (TCGA-AR-A0U3-01: labeled LumA, predicted LumB at 99.6%) was driven by high ESR1 and high proliferation. Its model-free proliferation score is higher than 99% of training LumA tumors, and the **2012 TCGA PAM50 call for this tumor was Luminal B**. In all three confident LumA/LumB errors, the 2012 label agreed with the model.
+- **The two PAM50 labelings agree on only 90.5% of tumors** (497 with both labels). Basal and Her2 labels are almost perfectly reproducible; 72% of disagreements are LumA vs LumB.
+- On test tumors whose two labels agree, the model is 95% accurate; on tumors whose labels disagree, it matches each label half the time. **Model accuracy (89 to 93%) is close to the agreement between the two labelings themselves**, suggesting that much of the remaining error reflects label uncertainty rather than model failure.
+
 ### Evaluation in depth
 
 Based on out-of-fold predictions for all 656 training tumors, for tuned L2 logistic regression (alpha = 1, 2,000 genes) and XGBoost.
@@ -117,12 +135,13 @@ Final class sizes: LumA 421, LumB 192, Basal 141, Her2 67. The classes are imbal
 - **Model comparison:** stratified 5-fold cross-validation on the training set with identical folds for every model; random forest (500 trees) and XGBoost (300 rounds, depth 3, learning rate 0.1) on ANOVA-selected genes; nested cross-validation for tuning; all gene selection fitted within training folds.
 - **Software:** scikit-learn pinned to 1.10, where logistic regression's penalty is set with `alpha` (equivalent to 1/C in earlier versions).
 - **Evaluation:** out-of-fold predictions from the same 5-fold split; per-class precision, recall, and F1; balanced class weighting; calibration assessed by log loss and reliability diagrams; paired comparison of models with McNemar's exact test.
-- **Planned:** interpretation with SHAP.
+- **Interpretation:** exact tree SHAP values (shap 0.54) on the selected genes; global importance as mean absolute SHAP per subtype; PAM50 enrichment against a chance baseline; a model-free proliferation score (mean of 11 PAM50 proliferation genes); comparison with the 2012 TCGA PAM50 calls (`PAM50_mRNA_nature2012`).
 
 ## Limitations and next steps
 
 - Labels are PAM50 calls, which are themselves derived from expression, so the task partly measures how well models recover an existing expression-based classifier.
 - Results apply to TCGA's patient population and sequencing protocol, and may not transfer to other cohorts without validation.
+- PAM50 labels near the LumA/LumB boundary are not reproducible between labeling efforts (90.5% agreement), which limits achievable accuracy and makes small differences between models hard to interpret.
 
 ## Author
 
