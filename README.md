@@ -84,6 +84,18 @@ Regularization strength was chosen on a validation set carved from the training 
 - **The selected genes reflect known biology**: 24 of the 50 PAM50 genes were among the 321 L1 genes, against 0.8 expected by chance. Top genes per subtype include FOXC1 (Basal), ERBB2, GRB7, and the co-amplified STARD3 (Her2), PGR and BCL2 (LumA), and cell-cycle genes (LumB).
 
 
+### Survival analysis
+
+Overall survival for 807 patients (120 deaths; median follow-up of censored patients 2.5 years). Event = death; time = days to death or last follow-up.
+
+![Kaplan–Meier curves by subtype](results/km_by_subtype.png)
+
+- **Survival differs by subtype** (log-rank p = 0.006). Estimated 5-year survival: LumA 87%, Basal 85%, LumB 77%, Her2 74%. Basal and LumA curves cross after about 8 years, consistent with early recurrence in basal-like tumors and late recurrence in luminal tumors; few patients remain at risk beyond 6 years.
+- **Cox regression** (786 patients, 111 deaths): stage was the strongest predictor (Stage IV vs I: HR 9.4, 95% CI 4.1–21.5), followed by age (HR 1.48 per 10 years). **Her2 remained associated with worse survival after adjusting for age and stage** (HR 2.5, 95% CI 1.4–4.6, p = 0.003); LumB and Basal did not differ significantly from LumA.
+- **Molecular variables did not improve prediction beyond age and stage.** Cross-validated C-index: age + stage 0.73; adding subtype or a proliferation score changed it by at most 0.005 (fold SD about 0.04), at two penalty strengths. A penalized Cox model on the 200 most variable genes reached 0.65 at best, with overfitting at weaker penalties and underfitting at stronger ones.
+- An association (Her2's hazard ratio) and an improvement in prediction (C-index) answer different questions: a strong effect in a small group (64 of 786 patients) changes the ranking of few patient pairs.
+
+
 
 ## Data
 
@@ -136,12 +148,15 @@ Final class sizes: LumA 421, LumB 192, Basal 141, Her2 67. The classes are imbal
 - **Software:** scikit-learn pinned to 1.10, where logistic regression's penalty is set with `alpha` (equivalent to 1/C in earlier versions).
 - **Evaluation:** out-of-fold predictions from the same 5-fold split; per-class precision, recall, and F1; balanced class weighting; calibration assessed by log loss and reliability diagrams; paired comparison of models with McNemar's exact test.
 - **Interpretation:** exact tree SHAP values (shap 0.54) on the selected genes; global importance as mean absolute SHAP per subtype; PAM50 enrichment against a chance baseline; a model-free proliferation score (mean of 11 PAM50 proliferation genes); comparison with the 2012 TCGA PAM50 calls (`PAM50_mRNA_nature2012`).
+- **Survival:** Kaplan–Meier estimates and log-rank test; Cox proportional hazards regression with age and AJCC stage (lifelines 0.30); 5-fold cross-validated C-index stratified by event. A small L2 penalty (0.001 and 0.01, compared as a sensitivity analysis) was needed for convergence in one fold; reported hazard ratios are from the unpenalized full-data model.
+- **Software:** pandas pinned to 2.3, as required by lifelines; the Week 3 baseline was re-run after the change and reproduced exactly.
 
 ## Limitations and next steps
 
 - Labels are PAM50 calls, which are themselves derived from expression, so the task partly measures how well models recover an existing expression-based classifier.
 - Results apply to TCGA's patient population and sequencing protocol, and may not transfer to other cohorts without validation.
 - PAM50 labels near the LumA/LumB boundary are not reproducible between labeling efforts (90.5% agreement), which limits achievable accuracy and makes small differences between models hard to interpret.
+- Survival analyses use overall survival with short follow-up (median 2.5 years for censored patients) and few deaths, so late luminal recurrences are under-represented and subtype effects beyond Her2 cannot be resolved. The Basal–LumA curve crossing violates the proportional hazards assumption.
 
 ## Author
 
