@@ -95,6 +95,17 @@ Overall survival for 807 patients (120 deaths; median follow-up of censored pati
 - **Molecular variables did not improve prediction beyond age and stage.** Cross-validated C-index: age + stage 0.73; adding subtype or a proliferation score changed it by at most 0.005 (fold SD about 0.04), at two penalty strengths. A penalized Cox model on the 200 most variable genes reached 0.65 at best, with overfitting at weaker penalties and underfitting at stronger ones.
 - An association (Her2's hazard ratio) and an improvement in prediction (C-index) answer different questions: a strong effect in a small group (64 of 786 patients) changes the ranking of few patient pairs.
 
+### Unsupervised structure
+
+PCA, k-means, and UMAP on all 1,097 primary tumors with expression data (2,000 most variable genes, standardized), including 23 Normal-like and 253 tumors without a PAM50 call. Labels were used only to interpret the results.
+
+![PCA of tumors](results/pca_tumors.png)
+![UMAP of tumors](results/umap_tumors.png)
+
+- **The dominant structure is basal versus luminal.** PC1 (14.3% of variance) separates Basal tumors from all others, k-means silhouette is highest for k = 2, and UMAP shows two landmasses: a Basal island and one continuous luminal landmass.
+- **LumA and LumB form a continuum, not discrete clusters.** With k = 4, k-means found one nearly pure Basal cluster (138 of 141 Basal tumors) and sliced the luminal tumors into three adjoining bands; agreement with PAM50 was modest (adjusted Rand index 0.38). Her2 tumors grouped with LumB rather than forming their own cluster.
+- **Unlabeled tumors are an ordinary mix of subtypes**, spread across all clusters in proportions similar to labeled tumors, supporting that they simply lack a PAM50 call.
+- Together with the classification errors and the PAM50 label disagreements above, this indicates that the LumA/LumB boundary is drawn through a continuum of proliferation rather than along a natural gap in the data.
 
 
 ## Data
@@ -150,6 +161,7 @@ Final class sizes: LumA 421, LumB 192, Basal 141, Her2 67. The classes are imbal
 - **Interpretation:** exact tree SHAP values (shap 0.54) on the selected genes; global importance as mean absolute SHAP per subtype; PAM50 enrichment against a chance baseline; a model-free proliferation score (mean of 11 PAM50 proliferation genes); comparison with the 2012 TCGA PAM50 calls (`PAM50_mRNA_nature2012`).
 - **Survival:** Kaplan–Meier estimates and log-rank test; Cox proportional hazards regression with age and AJCC stage (lifelines 0.30); 5-fold cross-validated C-index stratified by event. A small L2 penalty (0.001 and 0.01, compared as a sensitivity analysis) was needed for convergence in one fold; reported hazard ratios are from the unpenalized full-data model.
 - **Software:** pandas pinned to 2.3, as required by lifelines; the Week 3 baseline was re-run after the change and reproduced exactly.
+- **Unsupervised analysis:** 2,000 most variable genes, standardized; PCA (scikit-learn); k-means (k = 2–8, 20 initializations) on the first 20 components, assessed with silhouette and adjusted Rand index; UMAP (umap-learn 0.6, n_neighbors = 15, min_dist = 0.3, legacy layout) for visualization only.
 
 ## Limitations and next steps
 
